@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TEC Concursos — Revisão Espaçada</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>TEC SRS</h1>
+    </div>
+    <span id="due-pill" class="pill">0 hoje</span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="review" role="tab" aria-selected="true">Revisar Hoje</button>
+    <button class="tab" data-tab="all" role="tab" aria-selected="false">Todas</button>
+    <button class="tab" data-tab="stats" role="tab" aria-selected="false">Estatísticas</button>
+    <button class="tab" data-tab="backup" role="tab" aria-selected="false">Backup</button>
+  </nav>
+
+  <main class="content">
+    <!-- Aba 1: Revisar Hoje -->
+    <section id="tab-review" class="tab-panel active">
+      <div id="review-list" class="card-list"></div>
+    </section>
+
+    <!-- Aba 2: Todas as Questões -->
+    <section id="tab-all" class="tab-panel">
+      <div class="toolbar">
+        <input type="search" id="search-input" class="input" placeholder="Buscar por ID, disciplina, assunto ou motivo..." />
+        <select id="filter-status" class="select">
+          <option value="all">Todas</option>
+          <option value="due">Vencidas</option>
+          <option value="scheduled">Agendadas</option>
+        </select>
+      </div>
+      <div id="all-list" class="card-list"></div>
+    </section>
+
+    <!-- Aba 3: Estatísticas -->
+    <section id="tab-stats" class="tab-panel">
+      <div class="stats-grid" id="stats-summary"></div>
+      <h2 class="section-title">Desempenho por Disciplina (pior taxa primeiro)</h2>
+      <div class="table-wrap">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>Disciplina</th>
+              <th class="num">Acertos</th>
+              <th class="num">Erros</th>
+              <th class="num">Taxa</th>
+            </tr>
+          </thead>
+          <tbody id="stats-disciplina-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Aba 4: Config / Backup -->
+    <section id="tab-backup" class="tab-panel">
+      <div class="panel-card">
+        <h2 class="section-title">Configurações</h2>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-title">Salvar erros automaticamente</div>
+            <div class="toggle-desc">Adiciona questões erradas à fila de revisão sem precisar clicar no botão.</div>
+          </div>
+          <input type="checkbox" id="toggle-auto-add" />
+        </label>
+      </div>
+
+      <div class="panel-card">
+        <h2 class="section-title">Backup (JSON)</h2>
+        <p class="muted">Exporte seus dados para guardar uma cópia local ou importe um backup anterior.</p>
+        <div class="btn-row">
+          <button id="btn-export" class="btn btn-primary">Exportar JSON</button>
+          <label for="input-import" class="btn btn-secondary file-label">Importar JSON</label>
+          <input type="file" id="input-import" accept="application/json,.json" hidden />
+        </div>
+        <div id="backup-feedback" class="feedback" hidden></div>
+      </div>
+
+      <div class="panel-card danger-zone">
+        <h2 class="section-title">Zona de Perigo</h2>
+        <p class="muted">Remove permanentemente todas as questões da fila e todas as estatísticas.</p>
+        <button id="btn-clear" class="btn btn-danger">Limpar todos os dados</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scripts compartilhados sem ES Modules para compatibilidade MV3 -->
+  <script src="../src/srs.js"></script>
+  <script src="../src/storage.js"></script>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
