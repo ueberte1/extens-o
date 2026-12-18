@@ -15,6 +15,11 @@
     <span id="due-pill" class="pill">0 hoje</span>
   </header>
 
+  <div id="perm-banner" class="perm-banner" hidden>
+    <span>O acesso ao TEC Concursos está desativado.</span>
+    <button id="btn-grant" class="btn btn-primary btn-sm">Permitir acesso ao TEC Concursos</button>
+  </div>
+
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="review" role="tab" aria-selected="true">Revisar Hoje</button>
     <button class="tab" data-tab="all" role="tab" aria-selected="false">Todas</button>
@@ -95,6 +100,7 @@
   <!-- Scripts compartilhados sem ES Modules para compatibilidade MV3 -->
   <script src="../src/srs.js"></script>
   <script src="../src/storage.js"></script>
+  <script src="../src/dom.js"></script>
   <script type="module" src="sidepanel.js"></script>
 </body>
 </html>

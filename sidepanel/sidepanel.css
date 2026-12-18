@@ -438,3 +438,16 @@ html, body {
   border: 1px dashed var(--border);
   border-radius: var(--radius-card);
 }
+
+.perm-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--warn-soft);
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+}
+.perm-banner[hidden] { display: none; }
