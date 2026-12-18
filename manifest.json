@@ -2,10 +2,9 @@
   "manifest_version": 3,
   "name": "TEC Concursos — Revisão Espaçada (SM-2)",
   "version": "1.0.0",
-  "description": "Monitora passivamente a resolução de questões no TEC Concursos, registra estatísticas por disciplina e gerencia fila de revisão espaçada (SM-2) no Side Panel.",
+  "description": "Monitora passivamente a resolução de questões no TEC Concursos, registra estatísticas por disciplina e gerencia fila de revisão espaçada (SM-2) na barra lateral.",
   "permissions": [
     "storage",
-    "sidePanel",
     "alarms",
     "tabs"
   ],
@@ -15,12 +14,23 @@
   "action": {
     "default_title": "TEC SRS — Abrir Painel de Revisão"
   },
-  "side_panel": {
-    "default_path": "sidepanel/index.html"
+  "sidebar_action": {
+    "default_title": "TEC SRS",
+    "default_panel": "sidepanel/index.html",
+    "open_at_install": false
   },
   "background": {
-    "service_worker": "src/background.js",
+    "scripts": ["src/background.js"],
     "type": "module"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tec-srs@ueberte1.github.io",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
   },
   "content_scripts": [
     {

@@ -24,8 +24,16 @@ async function updateBadge() {
   }
 }
 
+// Firefox: clique no ícone abre/fecha a barra lateral (sem default_popup).
+if (typeof browser !== 'undefined' && browser.sidebarAction) {
+  chrome.action.onClicked.addListener(() => {
+    browser.sidebarAction.toggle();
+  });
+}
+
 async function setupExtension() {
   try {
+    // Chrome (Side Panel). Ignorado no Firefox.
     if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
       await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
     }
