@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const { Selectors, SRS, Storage } = window.TecSRS || {};
+  const { Selectors, SRS, Storage } = globalThis.TecSRS || {};
   if (!Selectors || !SRS || !Storage) {
     console.error('[TEC-SRS] DependÃªncias nÃ£o carregadas corretamente.');
     return;
@@ -413,7 +413,7 @@
     </style>
   `;
 
-  const h = window.TecSRS.DOM.h;
+  const h = globalThis.TecSRS.DOM.h;
 
   function ensureShadowRoot() {
     let host = document.getElementById(HOST_ID);
