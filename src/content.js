@@ -1,11 +1,11 @@
-/**
+﻿/**
  * src/content.js
- * Monitora passivamente a resolução de questões no TEC Concursos (SPA),
- * aplica deduplicação, registra estatísticas e gamificação:
- *  - HUD flutuante (sobreposição) no canto da tela com 5 vidas (corações), streak, pontos, acertos/erros
+ * Monitora passivamente a resoluÃ§Ã£o de questÃµes no TEC Concursos (SPA),
+ * aplica deduplicaÃ§Ã£o, registra estatÃ­sticas e gamificaÃ§Ã£o:
+ *  - HUD flutuante (sobreposiÃ§Ã£o) no canto da tela com 5 vidas (coraÃ§Ãµes), streak, pontos, acertos/erros
  *  - Contador de 5 minutos de descanso ao zerar as 5 vidas
- *  - Sons dopaminérgicos ao acertar e som negativo ao errar (Web Audio API)
- *  - Widgets contextuais de erro / revisão vencida
+ *  - Sons dopaminÃ©rgicos ao acertar e som negativo ao errar (Web Audio API)
+ *  - Widgets contextuais de erro / revisÃ£o vencida
  * Tudo isolado em Shadow DOM com paleta do TEC Concursos e bordas arredondadas.
  */
 (function () {
@@ -13,7 +13,7 @@
 
   const { Selectors, SRS, Storage } = window.TecSRS || {};
   if (!Selectors || !SRS || !Storage) {
-    console.error('[TEC-SRS] Dependências não carregadas corretamente.');
+    console.error('[TEC-SRS] DependÃªncias nÃ£o carregadas corretamente.');
     return;
   }
 
@@ -44,7 +44,7 @@
   }
 
   // =========================================================================
-  // Engine de Sons (Web Audio API — zero arquivos externos)
+  // Engine de Sons (Web Audio API â€” zero arquivos externos)
   // =========================================================================
   function getAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -75,7 +75,7 @@
   }
 
   /**
-   * Som gratificante e dopaminérgico ao acertar.
+   * Som gratificante e dopaminÃ©rgico ao acertar.
    * O pitch sobe levemente com o streak; a cada 5 acertos seguidos toca um acorde brilhante extra!
    */
   function playCorrectSound(streak = 1) {
@@ -90,10 +90,10 @@
       const f = freq * pitchBoost;
       const t = now + i * 0.055;
       playTone(ctx, f, t, 0.22, 'triangle', 0.15);
-      playTone(ctx, f * 2, t, 0.14, 'sine', 0.05); // harmônico brilhante
+      playTone(ctx, f * 2, t, 0.14, 'sine', 0.05); // harmÃ´nico brilhante
     });
 
-    // Bônus de combo a cada 5 acertos seguidos
+    // BÃ´nus de combo a cada 5 acertos seguidos
     if (streak > 0 && streak % 5 === 0) {
       const tBonus = now + 0.24;
       playTone(ctx, 1318.5 * pitchBoost, tBonus, 0.35, 'sine', 0.12);
@@ -129,7 +129,7 @@
   }
 
   /**
-   * Som ao zerar as 5 vidas (início do descanso de 5 minutos).
+   * Som ao zerar as 5 vidas (inÃ­cio do descanso de 5 minutos).
    */
   function playRestStartSound() {
     const ctx = getAudioContext();
@@ -142,7 +142,7 @@
   }
 
   /**
-   * Som suave quando os 5 minutos de descanso terminam e as vidas são restauradas.
+   * Som suave quando os 5 minutos de descanso terminam e as vidas sÃ£o restauradas.
    */
   function playRestEndSound() {
     const ctx = getAudioContext();
@@ -172,7 +172,7 @@
         gap: 10px;
       }
 
-      /* Sobreposição fixa (HUD) */
+      /* SobreposiÃ§Ã£o fixa (HUD) */
       .hud-pill {
         display: inline-flex;
         align-items: center;
@@ -288,7 +288,7 @@
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
 
-      /* Card contextual (erro / revisão vencida / descanso) */
+      /* Card contextual (erro / revisÃ£o vencida / descanso) */
       .card {
         width: 332px;
         max-width: calc(100vw - 32px);
@@ -413,6 +413,8 @@
     </style>
   `;
 
+  const h = window.TecSRS.DOM.h;
+
   function ensureShadowRoot() {
     let host = document.getElementById(HOST_ID);
     if (!host) {
@@ -426,14 +428,15 @@
       host.style.fontFamily = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
       document.documentElement.appendChild(host);
       shadowRoot = host.attachShadow({ mode: 'open' });
-      shadowRoot.innerHTML = `
-        ${SHADOW_STYLES}
-        <div class="stack">
-          <div id="toast-slot"></div>
-          <div id="widget-slot"></div>
-          <div id="hud-slot"></div>
-        </div>
-      `;
+      const style = document.createElement('style');
+      style.textContent = SHADOW_STYLES.replace(/<\/?style>/g, '');
+      shadowRoot.append(
+        style,
+        h('div', { class: 'stack' },
+          h('div', { id: 'toast-slot' }),
+          h('div', { id: 'widget-slot' }),
+          h('div', { id: 'hud-slot' }))
+      );
     } else if (!shadowRoot) {
       shadowRoot = host.shadowRoot;
     }
@@ -448,24 +451,21 @@
   }
 
   function showPointsToast(pointsEarned, streak) {
-    const root = ensureShadowRoot();
-    const slot = root.getElementById('toast-slot');
+    const slot = ensureShadowRoot().getElementById('toast-slot');
     if (!slot) return;
-    const streakLabel = streak >= 2 ? ` • 🔥 ${streak}x` : '';
-    slot.innerHTML = `<div class="pts-toast">+${pointsEarned} pts${streakLabel}</div>`;
-    setTimeout(() => {
-      if (slot) slot.innerHTML = '';
-    }, 1700);
+    const streakLabel = streak >= 2 ? ` â€¢ ðŸ”¥ ${streak}x` : '';
+    slot.replaceChildren(h('div', { class: 'pts-toast', text: `+${pointsEarned} pts${streakLabel}` }));
+    setTimeout(() => slot.replaceChildren(), 1700);
   }
 
-  function renderHeartsHtml(lives, maxLives = 5) {
-    let html = '';
+  function renderHearts(lives, maxLives = 5) {
+    const out = [];
     for (let i = 0; i < maxLives; i++) {
-      html += i < lives
-        ? '<span class="heart-full">♥</span>'
-        : '<span class="heart-empty">♡</span>';
+      out.push(i < lives
+        ? h('span', { class: 'heart-full', text: 'â™¥' })
+        : h('span', { class: 'heart-empty', text: 'â™¡' }));
     }
-    return html;
+    return out;
   }
 
   function stopRestTicker() {
@@ -483,34 +483,26 @@
         stopRestTicker();
         if (gamification.soundEnabled) playRestEndSound();
         clearWidget();
-        updateHudOverlay();
-      } else {
-        updateHudOverlay();
       }
+      updateHudOverlay();
     }, 1000);
   }
 
   function showRestWidget(restUntil) {
-    const root = ensureShadowRoot();
-    const slot = root.getElementById('widget-slot');
+    const slot = ensureShadowRoot().getElementById('widget-slot');
     if (!slot) return;
     if (hideTimer) clearTimeout(hideTimer);
 
-    const remaining = formatCountdown(restUntil - Date.now());
-    slot.innerHTML = `
-      <div class="card card-rest" role="dialog" aria-label="Pausa de descanso">
-        <div class="header">
-          <div class="title">
-            <span>💔</span>
-            <span>Suas 5 vidas acabaram!</span>
-          </div>
-          <button class="close-btn" id="close-btn" title="Fechar">&times;</button>
-        </div>
-        <div class="rest-timer-big" id="rest-big-timer">${remaining}</div>
-        <p class="rest-desc">Faça uma pausa de 5 minutos para descansar a mente. Suas 5 vidas voltam automaticamente!</p>
-      </div>
-    `;
-    slot.querySelector('#close-btn').addEventListener('click', clearWidget);
+    slot.replaceChildren(
+      h('div', { class: 'card card-rest', role: 'dialog', 'aria-label': 'Pausa de descanso' },
+        h('div', { class: 'header' },
+          h('div', { class: 'title' },
+            h('span', { text: 'ðŸ’”' }),
+            h('span', { text: 'Suas 5 vidas acabaram!' })),
+          h('button', { class: 'close-btn', title: 'Fechar', text: 'Ã—', on: { click: clearWidget } })),
+        h('div', { class: 'rest-timer-big', id: 'rest-big-timer', text: formatCountdown(restUntil - Date.now()) }),
+        h('p', { class: 'rest-desc', text: 'FaÃ§a uma pausa de 5 minutos para descansar a mente. Suas 5 vidas voltam automaticamente!' }))
+    );
   }
 
   async function updateHudOverlay() {
@@ -527,51 +519,47 @@
       const erros = today.erros || 0;
       const total = acertos + erros;
       const rate = total > 0 ? Math.round((acertos / total) * 100) : 0;
+      const maxLives = g.maxLives || 5;
 
       const isResting = Boolean(g.restUntil && g.restUntil > Date.now());
       if (isResting) {
         startRestTicker();
         const bigTimer = root.getElementById('rest-big-timer');
-        if (bigTimer) {
-          bigTimer.textContent = formatCountdown(g.restUntil - Date.now());
-        }
+        if (bigTimer) bigTimer.textContent = formatCountdown(g.restUntil - Date.now());
       } else {
         stopRestTicker();
       }
 
-      const restHtml = isResting
-        ? `<span class="hud-rest" title="Tempo de descanso">⏸ ${formatCountdown(g.restUntil - Date.now())}</span>`
-        : `<span class="hearts" title="${g.lives}/${g.maxLives || 5} vidas">${renderHeartsHtml(g.lives, g.maxLives || 5)}</span>`;
+      const livesEl = isResting
+        ? h('span', { class: 'hud-rest', title: 'Tempo de descanso', text: `â¸ ${formatCountdown(g.restUntil - Date.now())}` })
+        : h('span', { class: 'hearts', title: `${g.lives}/${maxLives} vidas` }, renderHearts(g.lives, maxLives));
 
-      hudSlot.innerHTML = `
-        <div class="hud-pill" title="TEC SRS — Vidas, Streak, Pontos e Estatísticas de Hoje">
-          ${restHtml}
-          <span class="hud-sep"></span>
-          <span class="hud-streak" title="Streak atual">🔥 ${g.streak || 0}</span>
-          <span class="hud-pts" title="Pontos acumulados">★ ${g.points || 0}</span>
-          <span class="hud-sep"></span>
-          <span class="hud-stat hud-ok" title="Acertos hoje">
-            <span class="hud-dot hud-dot-ok"></span>
-            <span>${acertos}</span>
-          </span>
-          <span class="hud-stat hud-err" title="Erros hoje">
-            <span class="hud-dot hud-dot-err"></span>
-            <span>${erros}</span>
-          </span>
-          <span class="hud-rate">${rate}%</span>
-          <button class="sound-btn" id="toggle-sound-btn" title="${g.soundEnabled ? 'Silenciar sons' : 'Ativar sons'}">
-            ${g.soundEnabled ? '🔊' : '🔇'}
-          </button>
-        </div>
-      `;
-
-      const soundBtn = hudSlot.querySelector('#toggle-sound-btn');
-      if (soundBtn) {
-        soundBtn.addEventListener('click', async () => {
-          await Storage.toggleSound();
-          updateHudOverlay();
-        });
-      }
+      hudSlot.replaceChildren(
+        h('div', { class: 'hud-pill', title: 'TEC SRS â€” Vidas, Streak, Pontos e EstatÃ­sticas de Hoje' },
+          livesEl,
+          h('span', { class: 'hud-sep' }),
+          h('span', { class: 'hud-streak', title: 'Streak atual', text: `ðŸ”¥ ${g.streak || 0}` }),
+          h('span', { class: 'hud-pts', title: 'Pontos acumulados', text: `â˜… ${g.points || 0}` }),
+          h('span', { class: 'hud-sep' }),
+          h('span', { class: 'hud-stat hud-ok', title: 'Acertos hoje' },
+            h('span', { class: 'hud-dot hud-dot-ok' }),
+            h('span', { text: String(acertos) })),
+          h('span', { class: 'hud-stat hud-err', title: 'Erros hoje' },
+            h('span', { class: 'hud-dot hud-dot-err' }),
+            h('span', { text: String(erros) })),
+          h('span', { class: 'hud-rate', text: `${rate}%` }),
+          h('button', {
+            class: 'sound-btn',
+            title: g.soundEnabled ? 'Silenciar sons' : 'Ativar sons',
+            text: g.soundEnabled ? 'ðŸ”Š' : 'ðŸ”‡',
+            on: {
+              click: async () => {
+                await Storage.toggleSound();
+                updateHudOverlay();
+              }
+            }
+          }))
+      );
     } catch (err) {
       log('Erro ao atualizar HUD:', err);
     }
@@ -582,53 +570,26 @@
       clearTimeout(hideTimer);
       hideTimer = null;
     }
-    const root = ensureShadowRoot();
-    const slot = root.getElementById('widget-slot');
-    if (slot) slot.innerHTML = '';
+    const slot = ensureShadowRoot().getElementById('widget-slot');
+    if (slot) slot.replaceChildren();
   }
 
   function showErrorWidget(question, autoSaved) {
-    const root = ensureShadowRoot();
-    const slot = root.getElementById('widget-slot');
+    const slot = ensureShadowRoot().getElementById('widget-slot');
     if (!slot) return;
     if (hideTimer) clearTimeout(hideTimer);
 
-    const titleText = autoSaved
-      ? 'Erro salvo na revisão'
-      : 'Questão errada detectada';
+    const titleText = autoSaved ? 'Erro salvo na revisÃ£o' : 'QuestÃ£o errada detectada';
+    const buttonLabel = autoSaved ? 'Salvar motivo' : '+ Adicionar Ã  RevisÃ£o';
 
-    const buttonLabel = autoSaved ? 'Salvar motivo' : '+ Adicionar à Revisão';
-
-    slot.innerHTML = `
-      <div class="card" role="dialog" aria-label="TEC SRS">
-        <div class="header">
-          <div class="title">
-            <span class="hud-dot hud-dot-err"></span>
-            <span>${titleText}</span>
-          </div>
-          <button class="close-btn" id="close-btn" title="Fechar">&times;</button>
-        </div>
-        <div class="meta">#${escapeHtml(question.id)} • ${escapeHtml(question.disciplina)}</div>
-        <input
-          type="text"
-          id="motivo-input"
-          class="input"
-          placeholder="Motivo do erro (opcional)..."
-          maxlength="240"
-        />
-        <div class="actions">
-          <button class="btn btn-primary" id="save-btn">${buttonLabel}</button>
-        </div>
-        <div class="status-msg" id="status-msg" style="display:none;"></div>
-      </div>
-    `;
-
-    const closeBtn = slot.querySelector('#close-btn');
-    const saveBtn = slot.querySelector('#save-btn');
-    const input = slot.querySelector('#motivo-input');
-    const statusMsg = slot.querySelector('#status-msg');
-
-    closeBtn.addEventListener('click', clearWidget);
+    const input = h('input', {
+      type: 'text',
+      class: 'input',
+      placeholder: 'Motivo do erro (opcional)...',
+      maxlength: '240'
+    });
+    const statusMsg = h('div', { class: 'status-msg', style: 'display:none;' });
+    const saveBtn = h('button', { class: 'btn btn-primary', text: buttonLabel });
 
     const handleSave = async () => {
       const motivoErro = input.value.trim();
@@ -638,14 +599,14 @@
           statusMsg.textContent = 'Motivo atualizado!';
         } else {
           await Storage.upsertQuestion({ ...question, motivoErro });
-          statusMsg.textContent = 'Adicionada à fila de revisão!';
+          statusMsg.textContent = 'Adicionada Ã  fila de revisÃ£o!';
         }
         statusMsg.style.display = 'block';
         saveBtn.disabled = true;
         saveBtn.textContent = 'Salvo';
         hideTimer = setTimeout(clearWidget, 1800);
       } catch (err) {
-        log('Erro ao salvar questão:', err);
+        log('Erro ao salvar questÃ£o:', err);
       }
     };
 
@@ -653,51 +614,60 @@
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') handleSave();
     });
+
+    slot.replaceChildren(
+      h('div', { class: 'card', role: 'dialog', 'aria-label': 'TEC SRS' },
+        h('div', { class: 'header' },
+          h('div', { class: 'title' },
+            h('span', { class: 'hud-dot hud-dot-err' }),
+            h('span', { text: titleText })),
+          h('button', { class: 'close-btn', title: 'Fechar', text: 'Ã—', on: { click: clearWidget } })),
+        h('div', { class: 'meta', text: `#${question.id} â€¢ ${question.disciplina}` }),
+        input,
+        h('div', { class: 'actions' }, saveBtn),
+        statusMsg)
+    );
   }
 
   function showDueReviewWidget(existingQuestion) {
-    const root = ensureShadowRoot();
-    const slot = root.getElementById('widget-slot');
+    const slot = ensureShadowRoot().getElementById('widget-slot');
     if (!slot) return;
     if (hideTimer) clearTimeout(hideTimer);
 
     const previews = SRS.previewIntervals(existingQuestion);
+    const statusMsg = h('div', { class: 'status-msg', style: 'display:none;' });
 
-    slot.innerHTML = `
-      <div class="card" role="dialog" aria-label="Avançar revisão SM-2">
-        <div class="header">
-          <div class="title">
-            <span class="hud-dot hud-dot-ok"></span>
-            <span>Revisão vencida acertada!</span>
-          </div>
-          <button class="close-btn" id="close-btn" title="Fechar">&times;</button>
-        </div>
-        <div class="meta">Avançar o ciclo SM-2 da questão #${escapeHtml(existingQuestion.id)}?</div>
-        <div class="actions">
-          <button class="btn btn-hard" data-q="3">Difícil (${SRS.formatIntervalLabel(previews[3])})</button>
-          <button class="btn btn-good" data-q="4">Bom (${SRS.formatIntervalLabel(previews[4])})</button>
-          <button class="btn btn-easy" data-q="5">Fácil (${SRS.formatIntervalLabel(previews[5])})</button>
-        </div>
-        <div class="status-msg" id="status-msg" style="display:none;"></div>
-      </div>
-    `;
-
-    slot.querySelector('#close-btn').addEventListener('click', clearWidget);
-    const statusMsg = slot.querySelector('#status-msg');
-
-    slot.querySelectorAll('button[data-q]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const quality = Number(btn.getAttribute('data-q'));
-        try {
-          const updated = await Storage.reviewQuestion(existingQuestion.id, quality);
-          statusMsg.textContent = `Próxima revisão: ${updated.nextReview}`;
-          statusMsg.style.display = 'block';
-          hideTimer = setTimeout(clearWidget, 1800);
-        } catch (err) {
-          log('Erro ao avançar revisão:', err);
+    const rateBtn = (cls, label, q) => h('button', {
+      class: `btn ${cls}`,
+      text: `${label} (${SRS.formatIntervalLabel(previews[q])})`,
+      on: {
+        click: async () => {
+          try {
+            const updated = await Storage.reviewQuestion(existingQuestion.id, q);
+            statusMsg.textContent = `PrÃ³xima revisÃ£o: ${updated.nextReview}`;
+            statusMsg.style.display = 'block';
+            hideTimer = setTimeout(clearWidget, 1800);
+          } catch (err) {
+            log('Erro ao avanÃ§ar revisÃ£o:', err);
+          }
         }
-      });
+      }
     });
+
+    slot.replaceChildren(
+      h('div', { class: 'card', role: 'dialog', 'aria-label': 'AvanÃ§ar revisÃ£o SM-2' },
+        h('div', { class: 'header' },
+          h('div', { class: 'title' },
+            h('span', { class: 'hud-dot hud-dot-ok' }),
+            h('span', { text: 'RevisÃ£o vencida acertada!' })),
+          h('button', { class: 'close-btn', title: 'Fechar', text: 'Ã—', on: { click: clearWidget } })),
+        h('div', { class: 'meta', text: `AvanÃ§ar o ciclo SM-2 da questÃ£o #${existingQuestion.id}?` }),
+        h('div', { class: 'actions' },
+          rateBtn('btn-hard', 'DifÃ­cil', 3),
+          rateBtn('btn-good', 'Bom', 4),
+          rateBtn('btn-easy', 'FÃ¡cil', 5)),
+        statusMsg)
+    );
   }
 
   async function handleDetection() {
@@ -793,7 +763,7 @@
     window.addEventListener('hashchange', onUrlChange);
     setInterval(onUrlChange, URL_POLL_MS);
 
-    chrome.storage.onChanged.addListener((changes, areaName) => {
+    (globalThis.browser ?? globalThis.chrome).storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'local' && (changes.stats || changes.gamification)) {
         updateHudOverlay();
       }
@@ -801,7 +771,7 @@
 
     updateHudOverlay();
     scheduleCheck();
-    log('Content script inicializado com Gamificação (streaks, vidas, descanso e sons).');
+    log('Content script inicializado com GamificaÃ§Ã£o (streaks, vidas, descanso e sons).');
   }
 
   startObservers();

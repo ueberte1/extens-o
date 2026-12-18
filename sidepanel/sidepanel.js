@@ -4,6 +4,9 @@
  * Usa globalThis.TecSRS.{SRS, Storage} carregados via tags <script> no index.html.
  */
 const { SRS, Storage } = globalThis.TecSRS;
+const { h } = globalThis.TecSRS.DOM;
+const ext = globalThis.browser ?? globalThis.chrome;
+const TEC_ORIGINS = ['*://*.tecconcursos.com.br/*'];
 
 const els = {
   duePill: document.getElementById('due-pill'),
@@ -42,16 +45,16 @@ function escapeHtml(str) {
  */
 async function openInTec(url) {
   try {
-    const tabs = await chrome.tabs.query({ url: '*://*.tecconcursos.com.br/*' });
+    const tabs = await ext.tabs.query({ url: '*://*.tecconcursos.com.br/*' });
     const exact = tabs.find((t) => t.url && t.url.startsWith(url));
     if (exact) {
-      await chrome.tabs.update(exact.id, { active: true });
+      await ext.tabs.update(exact.id, { active: true });
       if (exact.windowId) {
-        await chrome.windows.update(exact.windowId, { focused: true });
+        await ext.windows.update(exact.windowId, { focused: true });
       }
       return;
     }
-    await chrome.tabs.create({ url });
+    await ext.tabs.create({ url });
   } catch (err) {
     console.error('[TEC-SRS][sidepanel] Erro ao abrir aba:', err);
   }
@@ -75,6 +78,31 @@ function getDueBadge(nextReview, todayStr) {
   };
 }
 
+function qMetaLines(q, withMeta) {
+  return [
+    h('div', { class: 'q-disc', text: q.disciplina }),
+    h('div', { class: 'q-assunto', text: q.assunto }),
+    q.motivoErro ? h('div', { class: 'q-motivo', text: q.motivoErro }) : null,
+    withMeta
+      ? h('div', { class: 'q-meta', text: `Próx.: ${q.nextReview} • Rep.: ${q.repetitions} • EF: ${Number(q.easeFactor).toFixed(2)}` })
+      : null
+  ];
+}
+
+function qTop(q, badge) {
+  return h('div', { class: 'q-top' },
+    h('span', { class: 'q-id', text: `#${q.id}` }),
+    h('span', { class: `badge ${badge.cls}`, text: badge.text }));
+}
+
+function openBtn(q) {
+  return h('button', { class: 'btn btn-secondary btn-sm', text: 'Abrir no TEC', data: { action: 'open', url: q.url } });
+}
+
+function emptyState(...lines) {
+  return h('div', { class: 'empty-state' }, lines);
+}
+
 function renderReviewTab(data) {
   const todayStr = SRS.formatLocalDate(new Date());
   const due = Object.values(data.questions)
@@ -85,52 +113,31 @@ function renderReviewTab(data) {
   els.duePill.classList.toggle('has-due', due.length > 0);
 
   if (due.length === 0) {
-    els.reviewList.innerHTML = `
-      <div class="empty-state">
-        Nenhuma questão pendente para revisão hoje.<br />
-        Continue resolvendo questões no TEC Concursos!
-      </div>
-    `;
+    els.reviewList.replaceChildren(emptyState(
+      'Nenhuma questão pendente para revisão hoje.',
+      h('br'),
+      'Continue resolvendo questões no TEC Concursos!'));
     return;
   }
 
-  els.reviewList.innerHTML = due.map((q) => {
+  const rate = (cls, label, q, previews) => h('button',
+    { class: `btn btn-sm2 ${cls}`, data: { action: 'rate', q } },
+    h('span', { text: label }),
+    h('small', { text: SRS.formatIntervalLabel(previews[q]) }));
+
+  els.reviewList.replaceChildren(...due.map((q) => {
     const badge = getDueBadge(q.nextReview, todayStr);
     const previews = SRS.previewIntervals(q, todayStr);
-
-    return `
-      <article class="q-card" data-id="${escapeHtml(q.id)}">
-        <div class="q-top">
-          <span class="q-id">#${escapeHtml(q.id)}</span>
-          <span class="badge ${badge.cls}">${badge.text}</span>
-        </div>
-        <div class="q-disc">${escapeHtml(q.disciplina)}</div>
-        <div class="q-assunto">${escapeHtml(q.assunto)}</div>
-        ${q.motivoErro ? `<div class="q-motivo">${escapeHtml(q.motivoErro)}</div>` : ''}
-        <div class="q-actions-top">
-          <button class="btn btn-secondary btn-sm" data-action="open" data-url="${escapeHtml(q.url)}">Abrir no TEC</button>
-        </div>
-        <div class="sm2-grid">
-          <button class="btn btn-sm2 btn-again" data-action="rate" data-q="0">
-            <span>Errei</span>
-            <small>${SRS.formatIntervalLabel(previews[0])}</small>
-          </button>
-          <button class="btn btn-sm2 btn-hard" data-action="rate" data-q="3">
-            <span>Difícil</span>
-            <small>${SRS.formatIntervalLabel(previews[3])}</small>
-          </button>
-          <button class="btn btn-sm2 btn-good" data-action="rate" data-q="4">
-            <span>Bom</span>
-            <small>${SRS.formatIntervalLabel(previews[4])}</small>
-          </button>
-          <button class="btn btn-sm2 btn-easy" data-action="rate" data-q="5">
-            <span>Fácil</span>
-            <small>${SRS.formatIntervalLabel(previews[5])}</small>
-          </button>
-        </div>
-      </article>
-    `;
-  }).join('');
+    return h('article', { class: 'q-card', data: { id: q.id } },
+      qTop(q, badge),
+      qMetaLines(q, false),
+      h('div', { class: 'q-actions-top' }, openBtn(q)),
+      h('div', { class: 'sm2-grid' },
+        rate('btn-again', 'Errei', 0, previews),
+        rate('btn-hard', 'Difícil', 3, previews),
+        rate('btn-good', 'Bom', 4, previews),
+        rate('btn-easy', 'Fácil', 5, previews)));
+  }));
 }
 
 function renderAllTab(data) {
@@ -154,31 +161,26 @@ function renderAllTab(data) {
     .sort((a, b) => a.nextReview.localeCompare(b.nextReview));
 
   if (list.length === 0) {
-    els.allList.innerHTML = `<div class="empty-state">Nenhuma questão encontrada.</div>`;
+    els.allList.replaceChildren(emptyState('Nenhuma questão encontrada.'));
     return;
   }
 
-  els.allList.innerHTML = list.map((q) => {
+  els.allList.replaceChildren(...list.map((q) => {
     const badge = getDueBadge(q.nextReview, todayStr);
-    return `
-      <article class="q-card" data-id="${escapeHtml(q.id)}">
-        <div class="q-top">
-          <span class="q-id">#${escapeHtml(q.id)}</span>
-          <span class="badge ${badge.cls}">${badge.text}</span>
-        </div>
-        <div class="q-disc">${escapeHtml(q.disciplina)}</div>
-        <div class="q-assunto">${escapeHtml(q.assunto)}</div>
-        ${q.motivoErro ? `<div class="q-motivo">${escapeHtml(q.motivoErro)}</div>` : ''}
-        <div class="q-meta">
-          Próx.: ${escapeHtml(q.nextReview)} • Rep.: ${q.repetitions} • EF: ${Number(q.easeFactor).toFixed(2)}
-        </div>
-        <div class="q-actions-top">
-          <button class="btn btn-secondary btn-sm" data-action="open" data-url="${escapeHtml(q.url)}">Abrir no TEC</button>
-          <button class="btn btn-danger btn-sm" data-action="remove">Remover</button>
-        </div>
-      </article>
-    `;
-  }).join('');
+    return h('article', { class: 'q-card', data: { id: q.id } },
+      qTop(q, badge),
+      qMetaLines(q, true),
+      h('div', { class: 'q-actions-top' },
+        openBtn(q),
+        h('button', { class: 'btn btn-danger btn-sm', text: 'Remover', data: { action: 'remove' } })));
+  }));
+}
+
+function statBox(label, value, sub, valueStyle) {
+  return h('div', { class: 'stat-box' },
+    h('div', { class: 'stat-label', text: label }),
+    h('div', { class: 'stat-value', text: value, style: valueStyle }),
+    h('div', { class: 'stat-sub', text: sub }));
 }
 
 function renderStatsTab(data) {
@@ -195,9 +197,7 @@ function renderStatsTab(data) {
     totalAcertos += day.acertos || 0;
     totalErros += day.erros || 0;
     for (const [disc, counts] of Object.entries(day.byDisciplina || {})) {
-      if (!byDisciplina[disc]) {
-        byDisciplina[disc] = { acertos: 0, erros: 0 };
-      }
+      if (!byDisciplina[disc]) byDisciplina[disc] = { acertos: 0, erros: 0 };
       byDisciplina[disc].acertos += counts.acertos || 0;
       byDisciplina[disc].erros += counts.erros || 0;
     }
@@ -207,30 +207,16 @@ function renderStatsTab(data) {
   const grandRate = grandTotal > 0 ? Math.round((totalAcertos / grandTotal) * 100) : 0;
 
   const g = data.gamification || { points: 0, streak: 0, bestStreak: 0, lives: 5, maxLives: 5 };
-  const hearts = '♥'.repeat(g.lives || 0) + '♡'.repeat(Math.max(0, (g.maxLives || 5) - (g.lives || 0)));
+  const maxLives = g.maxLives || 5;
+  const hearts = '♥'.repeat(g.lives || 0) + '♡'.repeat(Math.max(0, maxLives - (g.lives || 0)));
+  const resting = g.restUntil && g.restUntil > Date.now();
 
-  els.statsSummary.innerHTML = `
-    <div class="stat-box">
-      <div class="stat-label">Hoje (${todayStr})</div>
-      <div class="stat-value">${todayTotal}</div>
-      <div class="stat-sub">${todayEntry.acertos} acertos • ${todayEntry.erros} erros (${todayRate}%)</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">Acumulado Geral</div>
-      <div class="stat-value">${grandRate}%</div>
-      <div class="stat-sub">${totalAcertos} acertos • ${totalErros} erros (${grandTotal} total)</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">Pontos &amp; Streak</div>
-      <div class="stat-value">★ ${g.points || 0}</div>
-      <div class="stat-sub">🔥 ${g.streak || 0} atual • Recorde: ${g.bestStreak || 0}</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">Vidas</div>
-      <div class="stat-value" style="color:#e11d48;letter-spacing:2px;">${hearts}</div>
-      <div class="stat-sub">${g.restUntil && g.restUntil > Date.now() ? 'Em pausa de 5 min' : `${g.lives || 0} de ${g.maxLives || 5} disponíveis`}</div>
-    </div>
-  `;
+  els.statsSummary.replaceChildren(
+    statBox(`Hoje (${todayStr})`, String(todayTotal), `${todayEntry.acertos} acertos • ${todayEntry.erros} erros (${todayRate}%)`),
+    statBox('Acumulado Geral', `${grandRate}%`, `${totalAcertos} acertos • ${totalErros} erros (${grandTotal} total)`),
+    statBox('Pontos & Streak', `★ ${g.points || 0}`, `🔥 ${g.streak || 0} atual • Recorde: ${g.bestStreak || 0}`),
+    statBox('Vidas', hearts, resting ? 'Em pausa de 5 min' : `${g.lives || 0} de ${maxLives} disponíveis`, 'color:#e11d48;letter-spacing:2px;')
+  );
 
   const rows = Object.entries(byDisciplina)
     .map(([disc, counts]) => {
@@ -239,27 +225,24 @@ function renderStatsTab(data) {
       return { disc, acertos: counts.acertos, erros: counts.erros, total, rate };
     })
     .filter((r) => r.total > 0)
-    .sort((a, b) => a.rate - b.rate || b.erros - a.erros); // Pior taxa primeiro
+    .sort((a, b) => a.rate - b.rate || b.erros - a.erros);
 
   if (rows.length === 0) {
-    els.statsDisciplinaBody.innerHTML = `
-      <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Sem estatísticas registradas ainda.</td></tr>
-    `;
+    els.statsDisciplinaBody.replaceChildren(
+      h('tr', null,
+        h('td', { colspan: '4', style: 'text-align:center;color:var(--muted);padding:16px;', text: 'Sem estatísticas registradas ainda.' })));
     return;
   }
 
-  els.statsDisciplinaBody.innerHTML = rows.map((r) => {
+  els.statsDisciplinaBody.replaceChildren(...rows.map((r) => {
     const rateRounded = Math.round(r.rate);
     const rateClass = rateRounded < 60 ? 'rate-low' : rateRounded < 80 ? 'rate-mid' : 'rate-high';
-    return `
-      <tr>
-        <td>${escapeHtml(r.disc)}</td>
-        <td class="num">${r.acertos}</td>
-        <td class="num">${r.erros}</td>
-        <td class="num ${rateClass}">${rateRounded}%</td>
-      </tr>
-    `;
-  }).join('');
+    return h('tr', null,
+      h('td', { text: r.disc }),
+      h('td', { class: 'num', text: String(r.acertos) }),
+      h('td', { class: 'num', text: String(r.erros) }),
+      h('td', { class: `num ${rateClass}`, text: `${rateRounded}%` }));
+  }));
 }
 
 function renderBackupTab(data) {
@@ -311,10 +294,50 @@ document.addEventListener('click', async (e) => {
     const quality = Number(btn.dataset.q);
     await Storage.reviewQuestion(id, quality);
     await renderAll();
+
+// Banner de permissão de host (Firefox MV3 pode iniciar com permissões de site desativadas)
+async function checkHostPermission() {
+  const banner = document.getElementById('perm-banner');
+  const btn = document.getElementById('btn-grant');
+  try {
+    const ok = await ext.permissions.contains({ origins: TEC_ORIGINS });
+    banner.hidden = ok;
+  } catch (err) {
+    banner.hidden = true;
+  }
+  btn.onclick = async () => {
+    try {
+      await ext.permissions.request({ origins: TEC_ORIGINS });
+    } finally {
+      checkHostPermission();
+    }
+  };
+}
+checkHostPermission();
   } else if (action === 'remove' && id) {
     if (confirm(`Remover a questão #${id} da fila de revisão?`)) {
       await Storage.removeQuestion(id);
       await renderAll();
+
+// Banner de permissão de host (Firefox MV3 pode iniciar com permissões de site desativadas)
+async function checkHostPermission() {
+  const banner = document.getElementById('perm-banner');
+  const btn = document.getElementById('btn-grant');
+  try {
+    const ok = await ext.permissions.contains({ origins: TEC_ORIGINS });
+    banner.hidden = ok;
+  } catch (err) {
+    banner.hidden = true;
+  }
+  btn.onclick = async () => {
+    try {
+      await ext.permissions.request({ origins: TEC_ORIGINS });
+    } finally {
+      checkHostPermission();
+    }
+  };
+}
+checkHostPermission();
     }
   }
 });
@@ -355,6 +378,26 @@ els.inputImport.addEventListener('change', async (e) => {
     const text = await file.text();
     await Storage.importJSON(text);
     await renderAll();
+
+// Banner de permissão de host (Firefox MV3 pode iniciar com permissões de site desativadas)
+async function checkHostPermission() {
+  const banner = document.getElementById('perm-banner');
+  const btn = document.getElementById('btn-grant');
+  try {
+    const ok = await ext.permissions.contains({ origins: TEC_ORIGINS });
+    banner.hidden = ok;
+  } catch (err) {
+    banner.hidden = true;
+  }
+  btn.onclick = async () => {
+    try {
+      await ext.permissions.request({ origins: TEC_ORIGINS });
+    } finally {
+      checkHostPermission();
+    }
+  };
+}
+checkHostPermission();
     showBackupFeedback('Backup importado com sucesso!');
   } catch (err) {
     showBackupFeedback(`Falha na importação: ${err.message}`, true);
@@ -369,14 +412,74 @@ els.btnClear.addEventListener('click', async () => {
   }
   await Storage.clearAll();
   await renderAll();
+
+// Banner de permissão de host (Firefox MV3 pode iniciar com permissões de site desativadas)
+async function checkHostPermission() {
+  const banner = document.getElementById('perm-banner');
+  const btn = document.getElementById('btn-grant');
+  try {
+    const ok = await ext.permissions.contains({ origins: TEC_ORIGINS });
+    banner.hidden = ok;
+  } catch (err) {
+    banner.hidden = true;
+  }
+  btn.onclick = async () => {
+    try {
+      await ext.permissions.request({ origins: TEC_ORIGINS });
+    } finally {
+      checkHostPermission();
+    }
+  };
+}
+checkHostPermission();
   showBackupFeedback('Todos os dados foram limpos.');
 });
 
 // Atualiza automaticamente se o content script gravar novos dados
-chrome.storage.onChanged.addListener((changes, areaName) => {
+ext.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === 'local') {
     renderAll();
+
+// Banner de permissão de host (Firefox MV3 pode iniciar com permissões de site desativadas)
+async function checkHostPermission() {
+  const banner = document.getElementById('perm-banner');
+  const btn = document.getElementById('btn-grant');
+  try {
+    const ok = await ext.permissions.contains({ origins: TEC_ORIGINS });
+    banner.hidden = ok;
+  } catch (err) {
+    banner.hidden = true;
+  }
+  btn.onclick = async () => {
+    try {
+      await ext.permissions.request({ origins: TEC_ORIGINS });
+    } finally {
+      checkHostPermission();
+    }
+  };
+}
+checkHostPermission();
   }
 });
 
 renderAll();
+
+// Banner de permissão de host (Firefox MV3 pode iniciar com permissões de site desativadas)
+async function checkHostPermission() {
+  const banner = document.getElementById('perm-banner');
+  const btn = document.getElementById('btn-grant');
+  try {
+    const ok = await ext.permissions.contains({ origins: TEC_ORIGINS });
+    banner.hidden = ok;
+  } catch (err) {
+    banner.hidden = true;
+  }
+  btn.onclick = async () => {
+    try {
+      await ext.permissions.request({ origins: TEC_ORIGINS });
+    } finally {
+      checkHostPermission();
+    }
+  };
+}
+checkHostPermission();

@@ -25,11 +25,14 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "tec-srs@ueberte1.github.io",
-      "strict_min_version": "128.0",
+      "id": "tec-srs-revisao@seudominio.local",
+      "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": ["none"]
       }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   },
   "content_scripts": [
@@ -41,6 +44,7 @@
         "src/selectors.js",
         "src/srs.js",
         "src/storage.js",
+        "src/dom.js",
         "src/content.js"
       ],
       "run_at": "document_idle"

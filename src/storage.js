@@ -1,6 +1,6 @@
-/**
+﻿/**
  * src/storage.js
- * Wrapper sobre chrome.storage.local + validação e Export/Import JSON.
+ * Wrapper sobre (globalThis.browser ?? globalThis.chrome).storage.local + validaÃ§Ã£o e Export/Import JSON.
  * Depende de globalThis.TecSRS.SRS (carregado antes).
  */
 (function (root) {
@@ -30,10 +30,10 @@
   }
 
   /**
-   * Lê todos os dados persistidos garantindo a estrutura padrão.
+   * LÃª todos os dados persistidos garantindo a estrutura padrÃ£o.
    */
   async function getAll() {
-    const raw = await chrome.storage.local.get(['settings', 'questions', 'stats', 'gamification']);
+    const raw = await (globalThis.browser ?? globalThis.chrome).storage.local.get(['settings', 'questions', 'stats', 'gamification']);
     return {
       settings: {
         ...DEFAULT_DATA.settings,
@@ -49,17 +49,17 @@
   }
 
   /**
-   * Atualiza configurações parciais.
+   * Atualiza configuraÃ§Ãµes parciais.
    */
   async function updateSettings(partial) {
     const data = await getAll();
     const nextSettings = { ...data.settings, ...partial };
-    await chrome.storage.local.set({ settings: nextSettings });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ settings: nextSettings });
     return nextSettings;
   }
 
   /**
-   * Registra um acerto ou erro nas estatísticas do dia e da disciplina.
+   * Registra um acerto ou erro nas estatÃ­sticas do dia e da disciplina.
    * @param {string} disciplina
    * @param {'acerto'|'erro'} resultado
    * @param {string} [dateStr] YYYY-MM-DD local
@@ -96,12 +96,12 @@
     }
 
     stats[today] = dayEntry;
-    await chrome.storage.local.set({ stats });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ stats });
     return stats[today];
   }
 
   /**
-   * Retorna uma questão da fila de revisão pelo ID (ou null).
+   * Retorna uma questÃ£o da fila de revisÃ£o pelo ID (ou null).
    */
   async function getQuestion(id) {
     const data = await getAll();
@@ -109,8 +109,8 @@
   }
 
   /**
-   * Adiciona ou atualiza uma questão na fila de revisão espaçada.
-   * Se a questão já existir, preserva o histórico SM-2 a menos que resetSRS = true.
+   * Adiciona ou atualiza uma questÃ£o na fila de revisÃ£o espaÃ§ada.
+   * Se a questÃ£o jÃ¡ existir, preserva o histÃ³rico SM-2 a menos que resetSRS = true.
    */
   async function upsertQuestion(questionInput, options = {}) {
     const SRS = getSRS();
@@ -141,12 +141,12 @@
     };
 
     const questions = { ...data.questions, [id]: record };
-    await chrome.storage.local.set({ questions });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ questions });
     return record;
   }
 
   /**
-   * Aplica uma avaliação SM-2 (0, 3, 4 ou 5) a uma questão existente na fila.
+   * Aplica uma avaliaÃ§Ã£o SM-2 (0, 3, 4 ou 5) a uma questÃ£o existente na fila.
    */
   async function reviewQuestion(id, quality) {
     const SRS = getSRS();
@@ -154,7 +154,7 @@
     const key = String(id);
     const existing = data.questions[key];
     if (!existing) {
-      throw new Error(`Questão ${key} não encontrada na fila de revisão.`);
+      throw new Error(`QuestÃ£o ${key} nÃ£o encontrada na fila de revisÃ£o.`);
     }
 
     const next = SRS.calculateNextReview(existing, quality, new Date());
@@ -164,12 +164,12 @@
     };
 
     const questions = { ...data.questions, [key]: updated };
-    await chrome.storage.local.set({ questions });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ questions });
     return updated;
   }
 
   /**
-   * Atualiza apenas o motivoErro de uma questão existente.
+   * Atualiza apenas o motivoErro de uma questÃ£o existente.
    */
   async function updateMotivoErro(id, motivoErro) {
     const data = await getAll();
@@ -177,12 +177,12 @@
     if (!data.questions[key]) return null;
     const updated = { ...data.questions[key], motivoErro: String(motivoErro || '').trim() };
     const questions = { ...data.questions, [key]: updated };
-    await chrome.storage.local.set({ questions });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ questions });
     return updated;
   }
 
   /**
-   * Remove uma questão da fila de revisão.
+   * Remove uma questÃ£o da fila de revisÃ£o.
    */
   async function removeQuestion(id) {
     const data = await getAll();
@@ -190,12 +190,12 @@
     if (!data.questions[key]) return false;
     const questions = { ...data.questions };
     delete questions[key];
-    await chrome.storage.local.set({ questions });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ questions });
     return true;
   }
 
   /**
-   * Conta quantas questões estão vencidas hoje (nextReview <= hoje).
+   * Conta quantas questÃµes estÃ£o vencidas hoje (nextReview <= hoje).
    */
   async function countDueQuestions(today) {
     const SRS = getSRS();
@@ -217,7 +217,7 @@
     const settings = { autoAddOnError: false };
     if (parsed.settings !== undefined) {
       if (typeof parsed.settings !== 'object' || parsed.settings === null || Array.isArray(parsed.settings)) {
-        return { valid: false, error: 'Campo "settings" inválido.' };
+        return { valid: false, error: 'Campo "settings" invÃ¡lido.' };
       }
       settings.autoAddOnError = Boolean(parsed.settings.autoAddOnError);
     }
@@ -231,10 +231,10 @@
     const rawQuestions = parsed.questions || {};
     for (const [key, q] of Object.entries(rawQuestions)) {
       if (!q || typeof q !== 'object') {
-        return { valid: false, error: `Questão "${key}" inválida.` };
+        return { valid: false, error: `QuestÃ£o "${key}" invÃ¡lida.` };
       }
       if (!q.id || !q.nextReview || !/^\d{4}-\d{2}-\d{2}$/.test(q.nextReview)) {
-        return { valid: false, error: `Questão "${key}" sem "id" ou "nextReview" válido (YYYY-MM-DD).` };
+        return { valid: false, error: `QuestÃ£o "${key}" sem "id" ou "nextReview" vÃ¡lido (YYYY-MM-DD).` };
       }
       normalizedQuestions[String(q.id)] = {
         id: String(q.id),
@@ -259,7 +259,7 @@
     const rawStats = parsed.stats || {};
     for (const [dateKey, entry] of Object.entries(rawStats)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !entry || typeof entry !== 'object') {
-        return { valid: false, error: `Entrada de estatística inválida para a data "${dateKey}".` };
+        return { valid: false, error: `Entrada de estatÃ­stica invÃ¡lida para a data "${dateKey}".` };
       }
       const byDisciplina = {};
       if (entry.byDisciplina && typeof entry.byDisciplina === 'object') {
@@ -311,15 +311,15 @@
       throw new Error(check.error);
     }
 
-    await chrome.storage.local.set(check.normalized);
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set(check.normalized);
     return check.normalized;
   }
 
   /**
-   * Limpa todos os dados da extensão restaurando o padrão.
+   * Limpa todos os dados da extensÃ£o restaurando o padrÃ£o.
    */
   async function clearAll() {
-    await chrome.storage.local.set({
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({
       settings: { ...DEFAULT_DATA.settings },
       questions: {},
       stats: {},
@@ -336,7 +336,7 @@
     if (g.restUntil && Date.now() >= g.restUntil) {
       g.lives = g.maxLives || 5;
       g.restUntil = null;
-      await chrome.storage.local.set({ gamification: g });
+      await (globalThis.browser ?? globalThis.chrome).storage.local.set({ gamification: g });
       return { restored: true, gamification: g };
     }
     return { restored: false, gamification: g };
@@ -357,7 +357,7 @@
       if (g.streak > (g.bestStreak || 0)) {
         g.bestStreak = g.streak;
       }
-      // 10 pontos base + bônus crescente de streak (até +50 por questão)
+      // 10 pontos base + bÃ´nus crescente de streak (atÃ© +50 por questÃ£o)
       pointsEarned = 10 + Math.min(g.streak - 1, 10) * 5;
       g.points = (g.points || 0) + pointsEarned;
     } else if (resultado === 'erro') {
@@ -371,7 +371,7 @@
       }
     }
 
-    await chrome.storage.local.set({ gamification: g });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ gamification: g });
     return { gamification: g, pointsEarned, enteredRest };
   }
 
@@ -381,7 +381,7 @@
   async function toggleSound() {
     const data = await getAll();
     const g = { ...data.gamification, soundEnabled: !data.gamification.soundEnabled };
-    await chrome.storage.local.set({ gamification: g });
+    await (globalThis.browser ?? globalThis.chrome).storage.local.set({ gamification: g });
     return g;
   }
 
